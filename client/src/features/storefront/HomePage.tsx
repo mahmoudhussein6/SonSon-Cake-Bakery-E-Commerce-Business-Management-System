@@ -6,8 +6,11 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SceneLoader } from '../../components/3d/SceneLoader';
 import { Reveal, StaggerGroup, StaggerItem } from '../../components/common/MotionPrimitives';
-import { ProductCard } from '../../components/common/ProductCard';
-import { TiltCard } from '../../components/common/TiltCard';
+import {
+  EditorialCategoryFeature,
+  EditorialPlate,
+  EditorialSpread,
+} from '../../components/editorial/EditorialProduct';
 import { Spinner } from '../../components/ui/Card';
 import { SectionHeading } from '../../components/ui/SectionHeading';
 import { useSettings } from '../../hooks/useSettings';
@@ -17,6 +20,19 @@ import { formatDate, getLocalized, getWhatsAppUrl } from '../../utils/format';
 import { ReviewsSection } from './ReviewsSection';
 
 const CakeScene = lazy(() => import('../../components/3d/CakeScene'));
+
+const CATEGORY_MOSAIC_SPANS = [
+  { col: 'lg:col-span-7', aspect: 'aspect-[16/10]' },
+  { col: 'lg:col-span-5', aspect: 'aspect-[4/3] lg:aspect-[5/4]' },
+  { col: 'lg:col-span-4', aspect: 'aspect-[4/5]' },
+  { col: 'lg:col-span-4', aspect: 'aspect-[4/5]' },
+  { col: 'lg:col-span-4', aspect: 'aspect-[4/5]' },
+  { col: 'lg:col-span-6', aspect: 'aspect-[16/10]' },
+  { col: 'lg:col-span-6', aspect: 'aspect-[16/10]' },
+  { col: 'lg:col-span-4', aspect: 'aspect-square' },
+  { col: 'lg:col-span-4', aspect: 'aspect-square' },
+  { col: 'lg:col-span-4', aspect: 'aspect-square' },
+];
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
@@ -66,11 +82,15 @@ export function HomePage() {
 
   const whatsapp = settings?.whatsapp || '01159757136';
 
+  const featuredLead = featured.slice(0, 2);
+  const featuredPair = featured.slice(2, 4);
+  const discoverPrimary = bestSellers.slice(0, 2);
+  const discoverStrip = bestSellers.slice(2, 5);
+
   return (
-    <div className="space-y-16 sm:space-y-24">
-      {/* Luxury 3D Hero Section */}
+    <div className="space-y-20 sm:space-y-28">
+      {/* Luxury 3D Hero Section (Preserved) */}
       <section className="relative overflow-hidden bg-gradient-to-br from-blush-100/90 via-cream to-beige-100">
-        {/* Soft decorative ambient blobs */}
         <div className="pointer-events-none absolute -top-24 -end-24 h-80 w-80 rounded-full bg-blush-200/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -start-24 h-80 w-80 rounded-full bg-beige-200/60 blur-3xl" />
 
@@ -105,7 +125,6 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Lazy-loaded 3D Cake Centerpiece */}
             <div className="relative flex items-center justify-center">
               <div className="relative w-full max-w-[520px] rounded-[2.5rem] bg-gradient-to-b from-white/50 via-blush-50/40 to-beige-100/50 border border-white/80 shadow-[var(--shadow-soft)] overflow-hidden">
                 <Suspense fallback={<SceneLoader />}>
@@ -117,46 +136,68 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Promotional / Seasonal Banner */}
-      {offers.length > 0 && (
-        <Reveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" y={28}>
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brown-900 via-brown-800 to-brown-700 px-6 py-8 sm:px-10 sm:py-10 text-white shadow-[var(--shadow-soft)]">
-            <div className="pointer-events-none absolute -top-12 end-12 h-40 w-40 rounded-full bg-blush-300/20 blur-2xl" />
-            <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="space-y-2 max-w-xl">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blush-300/20 px-3 py-1 text-xs font-bold text-blush-200">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {t('common.seasonal')}
-                </span>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold">
-                  {getLocalized(offers[0].title, lang) || t('home.promoTitle')}
-                </h2>
-                <p className="text-sm text-beige-100/90">
-                  {getLocalized(offers[0].description, lang) || t('home.promoDesc')}
-                </p>
-              </div>
-              <Link
-                to="/offers"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-blush-200 px-6 py-3 text-sm font-bold text-brown-900 hover:bg-blush-300 transition"
-              >
-                <span>{t('home.shopOffers')}</span>
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-              </Link>
-            </div>
+      {/* Editorial Section 1: Featured Collection */}
+      {featured.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-24">
+          <Reveal y={20}>
+            <SectionHeading
+              eyebrow={t('editorial.featuredLabel')}
+              title={t('editorial.featuredCollection')}
+              description={t('editorial.featuredCollectionSub')}
+              action={
+                <Link
+                  to="/menu"
+                  className="inline-flex items-center gap-1.5 border-b border-brown-400 pb-0.5 text-xs font-bold uppercase tracking-[0.14em] text-brown-800 hover:border-blush-500 hover:text-blush-500 transition"
+                >
+                  <span>{t('common.viewAll')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </Link>
+              }
+            />
+          </Reveal>
+
+          <div className="space-y-20 sm:space-y-28">
+            {featuredLead.map((product, idx) => (
+              <EditorialSpread
+                key={product._id}
+                product={product}
+                index={idx}
+                reversed={idx % 2 === 1}
+              />
+            ))}
           </div>
-        </Reveal>
+
+          {featuredPair.length > 0 && (
+            <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 items-start">
+              {featuredPair[0] && (
+                <div className="lg:col-span-7">
+                  <EditorialPlate product={featuredPair[0]} index={2} aspect="wide" />
+                </div>
+              )}
+              {featuredPair[1] && (
+                <div className="lg:col-span-5 lg:mt-16">
+                  <EditorialPlate product={featuredPair[1]} index={3} aspect="portrait" />
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       )}
 
-      {/* Categories Grid with Subtle 3D Tilt & Stagger */}
+      {/* Editorial Section 2: Magazine Categories Mosaic */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal y={20}>
           <SectionHeading
-            eyebrow={t('nav.menu')}
+            eyebrow={t('editorial.categoriesEyebrow')}
             title={t('home.categoriesTitle')}
             description={t('home.categoriesSubtitle')}
             action={
-              <Link to="/menu" className="text-sm font-semibold text-blush-500 hover:text-brown-800 transition">
-                {t('common.viewAll')}
+              <Link
+                to="/menu"
+                className="inline-flex items-center gap-1.5 border-b border-brown-400 pb-0.5 text-xs font-bold uppercase tracking-[0.14em] text-brown-800 hover:border-blush-500 hover:text-blush-500 transition"
+              >
+                <span>{t('common.viewAll')}</span>
+                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </Link>
             }
           />
@@ -165,151 +206,173 @@ export function HomePage() {
         {loadingCats ? (
           <Spinner />
         ) : (
-          <StaggerGroup className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4" stagger={0.06}>
-            {categories.map((cat) => (
-              <StaggerItem key={cat._id} className="h-full">
-                <TiltCard maxTilt={5} className="h-full">
-                  <Link
-                    to={cat.slug === 'custom-cakes' ? '/custom-cakes' : `/menu?category=${cat.slug}`}
-                    className="group block h-full rounded-2xl border border-beige-200/80 bg-white p-4 text-center shadow-[var(--shadow-card)] transition hover:border-blush-300 hover:bg-blush-50/40"
-                  >
-                    <div className="mx-auto mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blush-50 text-blush-500 group-hover:bg-blush-100 transition overflow-hidden shadow-xs">
-                      {cat.image?.url ? (
-                        <img src={cat.image.url} alt={getLocalized(cat.name, lang)} className="h-full w-full object-cover" />
-                      ) : (
-                        <CakeSlice className="h-6 w-6" />
-                      )}
-                    </div>
-                    <div className="text-xs sm:text-sm font-bold text-brown-900 line-clamp-2">
-                      {getLocalized(cat.name, lang)}
-                    </div>
-                    {cat.productCount !== undefined && (
-                      <div className="mt-1 text-[11px] text-brown-500">{cat.productCount} items</div>
-                    )}
-                  </Link>
-                </TiltCard>
-              </StaggerItem>
-            ))}
+          <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5 sm:gap-6" stagger={0.07}>
+            {categories.map((cat, idx) => {
+              const span = CATEGORY_MOSAIC_SPANS[idx % CATEGORY_MOSAIC_SPANS.length];
+              return (
+                <StaggerItem key={cat._id} className={span.col}>
+                  <EditorialCategoryFeature category={cat} aspect={span.aspect} />
+                </StaggerItem>
+              );
+            })}
           </StaggerGroup>
         )}
       </section>
 
-      {/* Featured Products */}
-      {featured.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal y={20}>
-            <SectionHeading
-              eyebrow={t('common.featured')}
-              title={t('home.featuredTitle')}
-              action={
-                <Link to="/menu" className="text-sm font-semibold text-blush-500 hover:text-brown-800 transition">
-                  {t('common.viewAll')}
-                </Link>
-              }
-            />
-          </Reveal>
-          <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" stagger={0.08}>
-            {featured.map((p) => (
-              <StaggerItem key={p._id} className="h-full">
-                <ProductCard product={p} />
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
-        </section>
-      )}
-
-      {/* Best Sellers */}
+      {/* Editorial Section 3: Discover Our Desserts (Asymmetric Spread) */}
       {bestSellers.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal y={20}>
-            <SectionHeading
-              eyebrow={t('common.bestSeller')}
-              title={t('home.bestSellersTitle')}
-              action={
-                <Link to="/menu" className="text-sm font-semibold text-blush-500 hover:text-brown-800 transition">
-                  {t('common.viewAll')}
-                </Link>
-              }
-            />
-          </Reveal>
-          <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" stagger={0.08}>
-            {bestSellers.map((p) => (
-              <StaggerItem key={p._id} className="h-full">
-                <ProductCard product={p} />
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
+        <section className="bg-gradient-to-b from-beige-50/80 via-cream to-blush-50/40 py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
+            <Reveal y={20}>
+              <SectionHeading
+                eyebrow={t('common.bestSeller')}
+                title={t('editorial.discoverTitle')}
+                description={t('editorial.discoverSub')}
+                action={
+                  <Link
+                    to="/menu"
+                    className="inline-flex items-center gap-1.5 border-b border-brown-400 pb-0.5 text-xs font-bold uppercase tracking-[0.14em] text-brown-800 hover:border-blush-500 hover:text-blush-500 transition"
+                  >
+                    <span>{t('common.viewAll')}</span>
+                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                  </Link>
+                }
+              />
+            </Reveal>
+
+            {discoverPrimary.length > 0 && (
+              <div className="grid gap-10 lg:grid-cols-12 lg:gap-14 items-start">
+                {discoverPrimary[0] && (
+                  <div className="lg:col-span-5">
+                    <EditorialPlate product={discoverPrimary[0]} index={0} aspect="portrait" />
+                  </div>
+                )}
+                {discoverPrimary[1] && (
+                  <div className="lg:col-span-7 lg:mt-14">
+                    <EditorialPlate product={discoverPrimary[1]} index={1} aspect="landscape" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {discoverStrip.length > 0 && (
+              <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 pt-4">
+                {discoverStrip.map((product, idx) => (
+                  <div key={product._id} className={idx === 1 ? 'lg:mt-10' : ''}>
+                    <EditorialPlate
+                      product={product}
+                      index={idx + 2}
+                      aspect={idx === 1 ? 'portrait' : 'square'}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       )}
 
-      {/* Data-Driven Special Offers Section */}
+      {/* Editorial Section 4: Seasonal Offers Double-Spread */}
       {offers.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
           <Reveal y={20}>
             <SectionHeading
               eyebrow={t('common.seasonal')}
               title={t('home.offersTitle')}
               description={t('home.offersSubtitle')}
               action={
-                <Link to="/offers" className="text-sm font-semibold text-blush-500 hover:text-brown-800 transition">
-                  {t('common.viewAll')}
+                <Link
+                  to="/offers"
+                  className="inline-flex items-center gap-1.5 border-b border-brown-400 pb-0.5 text-xs font-bold uppercase tracking-[0.14em] text-brown-800 hover:border-blush-500 hover:text-blush-500 transition"
+                >
+                  <span>{t('home.shopOffers')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                 </Link>
               }
             />
           </Reveal>
-          <StaggerGroup className="grid gap-4 md:grid-cols-2" stagger={0.1}>
-            {offers.map((offer) => (
-              <StaggerItem key={offer._id} className="h-full">
-                <TiltCard maxTilt={4} className="h-full">
+
+          <StaggerGroup className="grid gap-6 lg:grid-cols-12" stagger={0.1}>
+            {offers.map((offer, idx) => {
+              const isLead = idx === 0;
+              return (
+                <StaggerItem
+                  key={offer._id}
+                  className={isLead && offers.length > 1 ? 'lg:col-span-7' : isLead ? 'lg:col-span-12' : 'lg:col-span-5'}
+                >
                   <Link
                     to="/offers"
-                    className="block h-full rounded-3xl border border-blush-200 bg-gradient-to-br from-blush-50 via-white to-beige-50/70 p-6 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-soft)] transition"
+                    className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem] p-8 sm:p-12 transition-shadow duration-500 hover:shadow-[var(--shadow-soft)] ${
+                      isLead
+                        ? 'bg-gradient-to-br from-brown-900 via-brown-800 to-brown-700 text-white'
+                        : 'bg-gradient-to-br from-blush-100 via-blush-50 to-beige-100 text-brown-900 border border-blush-200'
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-lg font-bold text-brown-900">
-                          {getLocalized(offer.title, lang)}
-                        </h3>
-                        <p className="mt-1 text-sm text-brown-600">
-                          {getLocalized(offer.description, lang)}
-                        </p>
-                      </div>
-                      {offer.code && (
-                        <span className="shrink-0 rounded-xl bg-brown-800 px-3 py-1 text-xs font-bold text-blush-200">
-                          {offer.code}
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] ${
+                            isLead ? 'bg-blush-300/20 text-blush-200' : 'bg-white text-blush-500'
+                          }`}
+                        >
+                          <Sparkles className="h-3 w-3" />
+                          {t('common.seasonal')}
                         </span>
-                      )}
+                        {offer.code && (
+                          <span
+                            className={`rounded-full px-3.5 py-1 font-mono text-xs font-bold ${
+                              isLead ? 'bg-white/15 text-blush-100' : 'bg-brown-800 text-blush-200'
+                            }`}
+                          >
+                            {offer.code}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+                        {getLocalized(offer.title, lang)}
+                      </h3>
+                      <p className={`max-w-xl text-sm sm:text-base leading-relaxed ${isLead ? 'text-beige-100/90' : 'text-brown-600'}`}>
+                        {getLocalized(offer.description, lang)}
+                      </p>
                     </div>
-                    <div className="mt-4 text-xs text-brown-500">
-                      {formatDate(offer.startDate)} — {formatDate(offer.endDate)}
+
+                    <div className={`mt-8 flex flex-wrap items-center justify-between gap-4 border-t pt-5 ${isLead ? 'border-white/15' : 'border-blush-200'}`}>
+                      <span className={`text-xs ${isLead ? 'text-beige-200' : 'text-brown-500'}`}>
+                        {formatDate(offer.startDate)} — {formatDate(offer.endDate)}
+                      </span>
+                      <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform">
+                        <span>{t('home.shopOffers')}</span>
+                        <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                      </span>
                     </div>
                   </Link>
-                </TiltCard>
-              </StaggerItem>
-            ))}
+                </StaggerItem>
+              );
+            })}
           </StaggerGroup>
         </section>
       )}
 
       {/* Luxury Custom Cake Showcase (UI Architecture Ready for Future 3D Customizer) */}
       <Reveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" y={30}>
-        <div className="grid items-center gap-8 overflow-hidden rounded-3xl border border-blush-200 bg-gradient-to-br from-blush-50 via-white to-beige-100 p-6 sm:p-10 lg:grid-cols-2 shadow-[var(--shadow-card)]">
-          <div className="space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blush-100 px-3 py-1 text-xs font-bold text-blush-500">
+        <div className="grid items-center gap-8 overflow-hidden rounded-[2rem] border border-blush-200 bg-gradient-to-br from-blush-50 via-white to-beige-100 p-8 sm:p-12 lg:grid-cols-2">
+          <div className="space-y-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blush-100 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-blush-500">
               <Sparkles className="h-3.5 w-3.5" />
               {t('nav.customCakes')}
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-brown-900">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight text-brown-900">
               {t('home.customCakeBannerTitle')}
             </h2>
-            <p className="text-sm sm:text-base text-brown-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-brown-600 leading-relaxed max-w-lg">
               {t('home.customCakeBannerDesc')}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {(['birthday', 'engagement', 'wedding', 'kids', 'custom'] as const).map((key) => (
                 <span
                   key={key}
-                  className="rounded-full border border-beige-200 bg-white px-3 py-1 text-xs font-semibold text-brown-700"
+                  className="rounded-full border border-beige-200 bg-white/90 px-3.5 py-1 text-xs font-semibold text-brown-700"
                 >
                   {t(`home.occasions.${key}`)}
                 </span>
@@ -318,7 +381,7 @@ export function HomePage() {
             <div className="pt-2">
               <Link
                 to="/custom-cakes"
-                className="inline-flex items-center gap-2 rounded-2xl bg-brown-700 px-6 py-3 text-sm font-bold text-white hover:bg-brown-800 transition"
+                className="inline-flex items-center gap-2 rounded-full bg-brown-800 px-7 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-white hover:bg-brown-900 transition"
               >
                 <CakeSlice className="h-4 w-4" />
                 <span>{t('home.orderCustomCake')}</span>
@@ -327,7 +390,7 @@ export function HomePage() {
           </div>
 
           <div className="flex justify-center">
-            <div className="relative h-64 w-64 sm:h-72 sm:w-72 overflow-hidden rounded-[2rem] border-4 border-white shadow-[var(--shadow-soft)] bg-blush-50">
+            <div className="relative h-72 w-72 sm:h-80 sm:w-80 overflow-hidden rounded-[2rem] border-4 border-white shadow-[var(--shadow-soft)] bg-blush-50">
               <img
                 src={settings?.characterUrl || '/images/brand-character.jpg'}
                 alt="SonSon Custom Cakes"
@@ -340,30 +403,30 @@ export function HomePage() {
 
       {/* About the Bakery */}
       <Reveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" y={28}>
-        <div className="rounded-3xl border border-beige-200 bg-white/90 p-8 sm:p-12 text-center shadow-[var(--shadow-card)]">
+        <div className="border-y border-beige-200 py-14 sm:py-20 text-center">
           <SectionHeading
             align="center"
             eyebrow={t('home.aboutEyebrow')}
             title={t('about.title')}
             description={t('about.story')}
           />
-          <StaggerGroup className="grid gap-4 sm:grid-cols-2 max-w-3xl mx-auto text-start mt-6" stagger={0.12}>
+          <StaggerGroup className="grid gap-8 sm:grid-cols-2 max-w-3xl mx-auto text-start mt-10" stagger={0.12}>
             <StaggerItem>
-              <div className="h-full rounded-2xl bg-blush-50/60 border border-blush-100 p-5">
-                <h3 className="text-sm font-bold text-brown-900">{t('about.qualityTitle')}</h3>
-                <p className="mt-1 text-xs sm:text-sm text-brown-600 leading-relaxed">{t('about.qualityDesc')}</p>
+              <div className="border-t border-blush-200 pt-5">
+                <h3 className="font-display text-lg font-bold text-brown-900">{t('about.qualityTitle')}</h3>
+                <p className="mt-1.5 text-sm text-brown-600 leading-relaxed">{t('about.qualityDesc')}</p>
               </div>
             </StaggerItem>
             <StaggerItem>
-              <div className="h-full rounded-2xl bg-beige-50/80 border border-beige-200/70 p-5">
-                <h3 className="text-sm font-bold text-brown-900">{t('about.contactTitle')}</h3>
-                <p className="mt-1 text-xs sm:text-sm text-brown-600 leading-relaxed">{t('about.contactDesc')}</p>
+              <div className="border-t border-beige-300 pt-5">
+                <h3 className="font-display text-lg font-bold text-brown-900">{t('about.contactTitle')}</h3>
+                <p className="mt-1.5 text-sm text-brown-600 leading-relaxed">{t('about.contactDesc')}</p>
               </div>
             </StaggerItem>
           </StaggerGroup>
           <Link
             to="/about"
-            className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blush-500 hover:text-brown-800 transition"
+            className="mt-8 inline-flex items-center gap-1.5 border-b border-blush-400 pb-0.5 text-xs font-bold uppercase tracking-[0.14em] text-blush-500 hover:text-brown-900 hover:border-brown-900 transition"
           >
             <span>{t('home.aboutLearnMore')}</span>
             <ArrowRight className="h-4 w-4 rtl:rotate-180" />
@@ -378,7 +441,7 @@ export function HomePage() {
 
       {/* Thank You Brand Card */}
       <Reveal className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8" y={28}>
-        <div className="overflow-hidden rounded-3xl border-4 border-white shadow-[var(--shadow-soft)] bg-blush-50">
+        <div className="overflow-hidden rounded-[2rem] border-4 border-white shadow-[var(--shadow-soft)] bg-blush-50">
           <img
             src="/images/brand-thankyou.jpg"
             alt="Thank You from SonSon Cake & Bakery — Scan QR to follow on Facebook & Instagram or contact WhatsApp 01159757136"
@@ -389,16 +452,16 @@ export function HomePage() {
 
       {/* WhatsApp CTA */}
       <Reveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" y={24}>
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-emerald-200 bg-emerald-50/70 px-6 py-6 sm:px-10">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-[2rem] border border-emerald-200 bg-emerald-50/70 px-6 py-7 sm:px-10">
           <div>
-            <h3 className="text-lg font-bold text-brown-900">{t('home.whatsappTitle')}</h3>
+            <h3 className="font-display text-xl font-bold text-brown-900">{t('home.whatsappTitle')}</h3>
             <p className="text-sm text-brown-600">{t('home.whatsappDesc')}</p>
           </div>
           <a
             href={getWhatsAppUrl(whatsapp, 'Hello SonSon Cake & Bakery!')}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700 transition"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-emerald-700 transition"
           >
             <MessageCircle className="h-4 w-4" />
             <span>{t('home.chatWhatsApp')}</span>

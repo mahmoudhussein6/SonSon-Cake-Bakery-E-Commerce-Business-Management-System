@@ -57,7 +57,7 @@ export function ReportsAdminPage() {
           <h1 className="font-display text-2xl font-bold text-brown-900">{t('admin.nav.reports')}</h1>
           <p className="text-xs text-brown-500 mt-1">{data.accountingRules.profitFormula}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
@@ -139,7 +139,22 @@ export function ReportsAdminPage() {
 
       <Card>
         <h2 className="text-base font-bold mb-3">Sales by Product (Recognized Orders)</h2>
-        <div className="overflow-x-auto">
+
+        {/* Mobile: Stacked Product Sales List */}
+        <div className="space-y-2.5 md:hidden">
+          {data.salesByProduct.map((p, i) => (
+            <div key={i} className="rounded-xl border border-beige-100 bg-beige-50/40 p-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-brown-900 truncate">{getLocalized(p.name, lang)}</div>
+                <div className="text-xs text-brown-500">{p.qty} sold • Cost: {formatCurrency(p.cost, lang)}</div>
+              </div>
+              <div className="text-sm font-bold text-brown-900 shrink-0">{formatCurrency(p.revenue, lang)}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop: Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-beige-100 text-xs text-brown-500">

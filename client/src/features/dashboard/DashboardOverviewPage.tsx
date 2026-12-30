@@ -95,7 +95,7 @@ export function DashboardOverviewPage() {
             Recognized Profit = Recognized Sales − Product Cost Snapshots − Operating Expenses
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
@@ -181,37 +181,61 @@ export function DashboardOverviewPage() {
 
       {/* Recent Orders & Best Sellers */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2 overflow-x-auto">
+        <Card className="lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-brown-900">Recent Orders</h2>
             <Link to="/admin/orders" className="text-xs font-bold text-blush-500 hover:underline">
               {t('common.viewAll')}
             </Link>
           </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-beige-100 text-start text-xs text-brown-500">
-                <th className="py-2 text-start">Order #</th>
-                <th className="py-2 text-start">Customer</th>
-                <th className="py-2 text-start">Total</th>
-                <th className="py-2 text-start">Status</th>
-                <th className="py-2 text-start">Payment</th>
-                <th className="py-2 text-start">Date</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-beige-100">
-              {data.recentOrders.map((o) => (
-                <tr key={o._id}>
-                  <td className="py-2.5 font-bold text-brown-900">{o.orderNumber}</td>
-                  <td className="py-2.5 text-brown-700">{o.customerSnapshot.name}</td>
-                  <td className="py-2.5 font-semibold">{formatCurrency(o.total, lang)}</td>
-                  <td className="py-2.5"><StatusBadge status={o.orderStatus} /></td>
-                  <td className="py-2.5"><StatusBadge status={o.paymentStatus} /></td>
-                  <td className="py-2.5 text-xs text-brown-500">{formatDate(o.createdAt)}</td>
+
+          {/* Mobile: Compact Recent Order Cards */}
+          <div className="space-y-2.5 md:hidden">
+            {data.recentOrders.map((o) => (
+              <div key={o._id} className="rounded-xl border border-beige-100 bg-beige-50/40 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-brown-900">{o.orderNumber}</span>
+                  <span className="text-sm font-semibold text-brown-900">{formatCurrency(o.total, lang)}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-brown-600">
+                  <span>{o.customerSnapshot.name}</span>
+                  <span>{formatDate(o.createdAt)}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <StatusBadge status={o.orderStatus} />
+                  <StatusBadge status={o.paymentStatus} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop: Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-beige-100 text-start text-xs text-brown-500">
+                  <th className="py-2 text-start">Order #</th>
+                  <th className="py-2 text-start">Customer</th>
+                  <th className="py-2 text-start">Total</th>
+                  <th className="py-2 text-start">Status</th>
+                  <th className="py-2 text-start">Payment</th>
+                  <th className="py-2 text-start">Date</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-beige-100">
+                {data.recentOrders.map((o) => (
+                  <tr key={o._id}>
+                    <td className="py-2.5 font-bold text-brown-900 whitespace-nowrap">{o.orderNumber}</td>
+                    <td className="py-2.5 text-brown-700">{o.customerSnapshot.name}</td>
+                    <td className="py-2.5 font-semibold whitespace-nowrap">{formatCurrency(o.total, lang)}</td>
+                    <td className="py-2.5"><StatusBadge status={o.orderStatus} /></td>
+                    <td className="py-2.5"><StatusBadge status={o.paymentStatus} /></td>
+                    <td className="py-2.5 text-xs text-brown-500 whitespace-nowrap">{formatDate(o.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
         <Card>

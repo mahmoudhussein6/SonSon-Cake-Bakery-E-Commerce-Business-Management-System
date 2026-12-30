@@ -52,6 +52,24 @@
     "error": "حدث خطأ ما",
     "retry": "إعادة المحاولة"
   },
+  "editorial": {
+    "featuredCollection": "المجموعة المميزة",
+    "featuredCollectionSub": "إبداعات مختارة تُحضّر طازجة يومياً في مطبخنا.",
+    "discoverTitle": "اكتشف حلوياتنا",
+    "discoverSub": "تشكيلة فاخرة من النكهات والحشوات المحضرة بحب.",
+    "categoriesEyebrow": "أقسام المنيو",
+    "featuredLabel": "إصدار مميز",
+    "priceLabel": "السعر",
+    "quickView": "نظرة سريعة",
+    "exploreStory": "استكشف",
+    "creations": "منتج",
+    "sortLabel": "ترتيب",
+    "sortDefault": "الترتيب المختار",
+    "sortPriceLow": "السعر: من الأقل للأعلى",
+    "sortPriceHigh": "السعر: من الأعلى للأقل",
+    "sortName": "أبجدياً",
+    "availableOnly": "المتوفر فقط"
+  },
   "home": {
     "heroBadge": "مخبز بيتي في مصر",
     "heroTitle": "لحظات حلوة، مخبوزة طازجة خصيصاً لك",

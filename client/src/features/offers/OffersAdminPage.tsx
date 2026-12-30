@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Calendar, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
-import { Card, Spinner } from '../../components/ui/Card';
+import { Card, EmptyState, Spinner } from '../../components/ui/Card';
 import { Select, Textarea } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
@@ -78,61 +78,108 @@ export function OffersAdminPage() {
   if (isLoading) return <Spinner />;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold text-brown-900">{t('admin.nav.offers')}</h1>
-        <Button onClick={() => setModalOpen(true)}>
+        <Button onClick={() => setModalOpen(true)} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" />
           <span>{t('common.create')}</span>
         </Button>
       </div>
 
-      <Card className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-beige-100 text-xs text-brown-500">
-              <th className="py-2.5 text-start">Title</th>
-              <th className="py-2.5 text-start">Code</th>
-              <th className="py-2.5 text-start">Type</th>
-              <th className="py-2.5 text-start">Validity</th>
-              <th className="py-2.5 text-start">Status</th>
-              <th className="py-2.5 text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-beige-100">
+      {offers.length === 0 ? (
+        <EmptyState title={t('common.noResults')} />
+      ) : (
+        <>
+          {/* Mobile: Offer Cards */}
+          <div className="space-y-3 md:hidden">
             {offers.map((offer) => (
-              <tr key={offer._id}>
-                <td className="py-3 font-bold text-brown-900">{getLocalized(offer.title, lang)}</td>
-                <td className="py-3 font-mono text-xs">{offer.code || '—'}</td>
-                <td className="py-3 capitalize text-xs">{offer.type.replace('_', ' ')}</td>
-                <td className="py-3 text-xs text-brown-500">
-                  {formatDate(offer.startDate)} → {formatDate(offer.endDate)}
-                </td>
-                <td className="py-3">
+              <Card key={offer._id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-brown-900">{getLocalized(offer.title, lang)}</div>
+                    <div className="text-xs text-brown-500 capitalize">
+                      {offer.type.replace('_', ' ')}
+                      {offer.code ? ` • ${offer.code}` : ''}
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => toggleMutation.mutate({ id: offer._id, isActive: !offer.isActive })}
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold cursor-pointer ${
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold cursor-pointer ${
                       offer.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'
                     }`}
                   >
                     {offer.isActive ? 'Active' : 'Paused'}
                   </button>
-                </td>
-                <td className="py-3 text-end">
+                </div>
+                <div className="flex items-center justify-between border-t border-beige-100 pt-2.5">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-brown-500">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {formatDate(offer.startDate)} → {formatDate(offer.endDate)}
+                  </span>
                   <button
                     type="button"
                     onClick={() => { if (confirm('Delete offer?')) deleteMutation.mutate(offer._id); }}
                     className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 cursor-pointer"
+                    aria-label={t('common.delete')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
-                </td>
-              </tr>
+                </div>
+              </Card>
             ))}
-          </tbody>
-        </table>
-      </Card>
+          </div>
+
+          {/* Desktop: Data Table */}
+          <Card className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-beige-100 text-xs text-brown-500">
+                  <th className="py-2.5 text-start">Title</th>
+                  <th className="py-2.5 text-start">Code</th>
+                  <th className="py-2.5 text-start">Type</th>
+                  <th className="py-2.5 text-start">Validity</th>
+                  <th className="py-2.5 text-start">Status</th>
+                  <th className="py-2.5 text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-beige-100">
+                {offers.map((offer) => (
+                  <tr key={offer._id}>
+                    <td className="py-3 font-bold text-brown-900">{getLocalized(offer.title, lang)}</td>
+                    <td className="py-3 font-mono text-xs">{offer.code || '—'}</td>
+                    <td className="py-3 capitalize text-xs">{offer.type.replace('_', ' ')}</td>
+                    <td className="py-3 text-xs text-brown-500 whitespace-nowrap">
+                      {formatDate(offer.startDate)} → {formatDate(offer.endDate)}
+                    </td>
+                    <td className="py-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleMutation.mutate({ id: offer._id, isActive: !offer.isActive })}
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold cursor-pointer ${
+                          offer.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'
+                        }`}
+                      >
+                        {offer.isActive ? 'Active' : 'Paused'}
+                      </button>
+                    </td>
+                    <td className="py-3 text-end">
+                      <button
+                        type="button"
+                        onClick={() => { if (confirm('Delete offer?')) deleteMutation.mutate(offer._id); }}
+                        className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
+      )}
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create Offer">
         <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
@@ -153,7 +200,7 @@ export function OffersAdminPage() {
             <Input label="Start Date" type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
             <Input label="End Date" type="date" required value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saveMutation.isPending}>Save Offer</Button>
           </div>

@@ -110,6 +110,9 @@ export interface IOrder extends Document {
   customerUpdateMessage?: string;
   cancelledReason?: string;
   completedAt?: Date;
+  idempotencyKey?: string;
+  requestHash?: string;
+  idempotencyCreatedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -247,10 +250,23 @@ const orderSchema = new Schema<IOrder>(
     customerUpdateMessage: { type: String, default: '' },
     cancelledReason: { type: String },
     completedAt: { type: Date },
+    idempotencyKey: { type: String, trim: true },
+    requestHash: { type: String, trim: true },
+    idempotencyCreatedAt: { type: Date },
   },
   { timestamps: true }
 );
 
+// Partial unique index: enforces uniqueness when idempotencyKey is a string,
+// while remaining 100% compatible with existing orders that have no idempotencyKey.
+// Intentionally NOT a TTL index so original orders are never auto-deleted.
+orderSchema.index(
+  { idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  }
+);
 orderSchema.index({ orderStatus: 1, createdAt: -1 });
 orderSchema.index({ paymentStatus: 1 });
 orderSchema.index({ 'customerSnapshot.phone': 1, orderNumber: 1 });

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { CakeSlice, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
-import { Card, Spinner } from '../../components/ui/Card';
+import { Card, EmptyState, Spinner } from '../../components/ui/Card';
 import { Textarea } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
@@ -42,9 +42,7 @@ export function CategoriesAdminPage() {
         isSeasonal: form.isSeasonal,
         isActive: form.isActive,
       };
-      if (editing) {
-        return api.patch(`/categories/${editing._id}`, payload);
-      }
+      if (editing) return api.patch(`/categories/${editing._id}`, payload);
       return api.post('/categories', payload);
     },
     onSuccess: () => {
@@ -88,51 +86,53 @@ export function CategoriesAdminPage() {
   if (isLoading) return <Spinner />;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold text-brown-900">{t('admin.nav.categories')}</h1>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" />
           <span>{t('common.create')}</span>
         </Button>
       </div>
 
-      <Card className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-beige-100 text-xs text-brown-500">
-              <th className="py-2.5 text-start">Order</th>
-              <th className="py-2.5 text-start">Name</th>
-              <th className="py-2.5 text-start">Products</th>
-              <th className="py-2.5 text-start">Seasonal</th>
-              <th className="py-2.5 text-start">Status</th>
-              <th className="py-2.5 text-end">{t('common.actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-beige-100">
+      {categories.length === 0 ? (
+        <EmptyState title={t('common.noResults')} />
+      ) : (
+        <>
+          {/* Mobile: Clean Vertical Category List */}
+          <div className="space-y-2.5 md:hidden">
             {categories.map((cat) => (
-              <tr key={cat._id}>
-                <td className="py-3 font-medium">{cat.displayOrder}</td>
-                <td className="py-3">
-                  <div className="font-bold text-brown-900">{getLocalized(cat.name, lang)}</div>
-                  <div className="text-xs text-brown-500">{cat.slug}</div>
-                </td>
-                <td className="py-3">{cat.productCount ?? 0}</td>
-                <td className="py-3">{cat.isSeasonal ? 'Yes' : 'No'}</td>
-                <td className="py-3">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      cat.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'
-                    }`}
-                  >
-                    {cat.isActive ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-                <td className="py-3 text-end space-x-2">
+              <Card key={cat._id} className="flex items-center gap-3 p-3">
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-blush-50">
+                  {cat.image?.url ? (
+                    <img src={cat.image.url} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-blush-400">
+                      <CakeSlice className="h-5 w-5" />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-brown-900 truncate">
+                    {getLocalized(cat.name, lang)}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-brown-500">
+                    <span>{cat.productCount ?? 0} products</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        cat.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      {cat.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => openEdit(cat)}
-                    className="rounded-lg p-1.5 text-brown-600 hover:bg-beige-100 cursor-pointer"
+                    className="rounded-lg p-2 text-brown-600 hover:bg-beige-100 cursor-pointer"
+                    aria-label={t('common.edit')}
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -141,16 +141,86 @@ export function CategoriesAdminPage() {
                     onClick={() => {
                       if (confirm('Delete this category?')) deleteMutation.mutate(cat._id);
                     }}
-                    className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 cursor-pointer"
+                    className="rounded-lg p-2 text-red-500 hover:bg-red-50 cursor-pointer"
+                    aria-label={t('common.delete')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
-                </td>
-              </tr>
+                </div>
+              </Card>
             ))}
-          </tbody>
-        </table>
-      </Card>
+          </div>
+
+          {/* Desktop: Data Table */}
+          <Card className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-beige-100 text-xs text-brown-500">
+                  <th className="py-2.5 text-start">Order</th>
+                  <th className="py-2.5 text-start">Name</th>
+                  <th className="py-2.5 text-start">Products</th>
+                  <th className="py-2.5 text-start">Seasonal</th>
+                  <th className="py-2.5 text-start">Status</th>
+                  <th className="py-2.5 text-end">{t('common.actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-beige-100">
+                {categories.map((cat) => (
+                  <tr key={cat._id}>
+                    <td className="py-3 font-medium">{cat.displayOrder}</td>
+                    <td className="py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-blush-50">
+                          {cat.image?.url ? (
+                            <img src={cat.image.url} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-blush-400">
+                              <CakeSlice className="h-4 w-4" />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <div className="font-bold text-brown-900">{getLocalized(cat.name, lang)}</div>
+                          <div className="text-xs text-brown-500">{cat.slug}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3">{cat.productCount ?? 0}</td>
+                    <td className="py-3">{cat.isSeasonal ? 'Yes' : 'No'}</td>
+                    <td className="py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          cat.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600'
+                        }`}
+                      >
+                        {cat.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className="py-3 text-end space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(cat)}
+                        className="rounded-lg p-1.5 text-brown-600 hover:bg-beige-100 cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm('Delete this category?')) deleteMutation.mutate(cat._id);
+                        }}
+                        className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
+      )}
 
       <Modal
         open={modalOpen}
@@ -181,7 +251,7 @@ export function CategoriesAdminPage() {
               <span>Active</span>
             </label>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
               {t('common.cancel')}
             </Button>

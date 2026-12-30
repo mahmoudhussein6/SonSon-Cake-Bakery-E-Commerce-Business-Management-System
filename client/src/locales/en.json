@@ -52,6 +52,24 @@
     "error": "Something went wrong",
     "retry": "Retry"
   },
+  "editorial": {
+    "featuredCollection": "Featured Collection",
+    "featuredCollectionSub": "Curated signatures crafted daily in our kitchen.",
+    "discoverTitle": "Discover Our Desserts",
+    "discoverSub": "An artisanal assortment of textures, fillings, and warm homemade flavors.",
+    "categoriesEyebrow": "The Menu Editions",
+    "featuredLabel": "Signature Edition",
+    "priceLabel": "Price",
+    "quickView": "Quick View",
+    "exploreStory": "Explore",
+    "creations": "creations",
+    "sortLabel": "Sort",
+    "sortDefault": "Curated Order",
+    "sortPriceLow": "Price: Low to High",
+    "sortPriceHigh": "Price: High to Low",
+    "sortName": "Alphabetical",
+    "availableOnly": "Available Only"
+  },
   "home": {
     "heroBadge": "Handcrafted Home Bakery in Egypt",
     "heroTitle": "Sweet Moments, Baked Fresh Just for You",

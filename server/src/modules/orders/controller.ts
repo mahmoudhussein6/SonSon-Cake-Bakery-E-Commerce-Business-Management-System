@@ -3,11 +3,34 @@ import { uploadBufferToCloudinary } from '../../config/cloudinary.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { AppError } from '../../utils/AppError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
+import {
+  computeCheckoutRequestHash,
+  validateIdempotencyKey,
+} from '../../utils/idempotency.js';
 import * as service from './service.js';
 
 export const createPublic = asyncHandler(async (req: Request, res: Response) => {
-  const order = await service.createOrder(req.body, false);
-  sendSuccess(res, order, 'Order placed successfully', 201);
+  const key = validateIdempotencyKey(req.headers['idempotency-key']);
+  const requestHash = computeCheckoutRequestHash(req.body);
+
+  const { order, isDuplicate } = await service.createOrder(req.body, false, {
+    key,
+    requestHash,
+  });
+
+  res.status(isDuplicate ? 200 : 201).json({
+    success: true,
+    message: isDuplicate ? 'Existing order returned' : 'Order created successfully',
+    data: {
+      orderId: order._id.toString(),
+      orderNumber: order.orderNumber,
+      total: order.total,
+      orderStatus: order.orderStatus,
+      paymentStatus: order.paymentStatus,
+      isCustomQuoteRequest: order.isCustomQuoteRequest,
+    },
+    isDuplicate,
+  });
 });
 
 export const createCustomCakePublic = asyncHandler(async (req: Request, res: Response) => {
@@ -27,7 +50,10 @@ export const track = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const createManualAdmin = asyncHandler(async (req: Request, res: Response) => {
-  const order = await service.createOrder({ ...req.body, source: req.body.source || 'whatsapp' }, true);
+  const { order } = await service.createOrder(
+    { ...req.body, source: req.body.source || 'whatsapp' },
+    true
+  );
   sendSuccess(res, order, 'Order created manually', 201);
 });
 

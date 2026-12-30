@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CakeSlice, Menu, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { Menu, MessageCircle, ShoppingBag, X } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { useSettings } from '../../hooks/useSettings';
 import { getLocalized, getWhatsAppUrl } from '../../utils/format';
@@ -12,6 +13,8 @@ export function StorefrontLayout() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const prefersReduced = useReducedMotion();
+  const isRtl = lang === 'ar';
   const itemCount = useCartStore((s) => s.getItemCount());
   const { data: settings } = useSettings();
 
@@ -89,38 +92,173 @@ export function StorefrontLayout() {
                 </span>
               )}
             </Link>
-            <button
+            <motion.button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="lg:hidden rounded-xl p-2 text-brown-700 hover:bg-beige-100 cursor-pointer"
+              whileTap={prefersReduced ? undefined : { scale: 0.9 }}
+              className="lg:hidden relative flex h-9 w-9 items-center justify-center rounded-xl text-brown-700 hover:bg-blush-50 cursor-pointer transition-colors"
               aria-label="Toggle Menu"
+              aria-expanded={mobileOpen}
             >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                {mobileOpen ? (
+                  <motion.span
+                    key="close"
+                    initial={prefersReduced ? undefined : { rotate: -90, opacity: 0, scale: 0.6 }}
+                    animate={prefersReduced ? undefined : { rotate: 0, opacity: 1, scale: 1 }}
+                    exit={prefersReduced ? undefined : { rotate: 90, opacity: 0, scale: 0.6 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                  >
+                    <X className="h-5 w-5" />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="menu"
+                    initial={prefersReduced ? undefined : { rotate: 90, opacity: 0, scale: 0.6 }}
+                    animate={prefersReduced ? undefined : { rotate: 0, opacity: 1, scale: 1 }}
+                    exit={prefersReduced ? undefined : { rotate: -90, opacity: 0, scale: 0.6 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                  >
+                    <Menu className="h-5 w-5" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
           </div>
         </div>
 
-        {mobileOpen && (
-          <div className="lg:hidden border-t border-beige-100 bg-white px-4 py-3 space-y-1">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
+        <AnimatePresence>
+          {mobileOpen && (
+            <>
+              {/* Soft backdrop to close menu on tap outside */}
+              <motion.div
+                key="mobile-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: prefersReduced ? 0 : 0.22 }}
                 onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
-                  `block rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-blush-100 text-brown-900 font-semibold'
-                      : 'text-brown-700 hover:bg-beige-50'
-                  }`
+                className="fixed inset-x-0 top-full h-screen bg-brown-900/20 backdrop-blur-[2px] lg:hidden z-30"
+              />
+
+              {/* Animated Mobile Dropdown Panel */}
+              <motion.nav
+                key="mobile-drawer"
+                initial={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, height: 0, y: -12 }
                 }
+                animate={
+                  prefersReduced
+                    ? { opacity: 1 }
+                    : { opacity: 1, height: 'auto', y: 0 }
+                }
+                exit={
+                  prefersReduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, height: 0, y: -10 }
+                }
+                transition={{
+                  duration: prefersReduced ? 0.1 : 0.36,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="relative z-40 lg:hidden overflow-hidden border-t border-beige-200/80 bg-white/98 backdrop-blur-md shadow-[var(--shadow-soft)]"
               >
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
-        )}
+                <motion.div
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  variants={{
+                    hidden: {},
+                    visible: {
+                      transition: {
+                        staggerChildren: prefersReduced ? 0 : 0.045,
+                        delayChildren: prefersReduced ? 0 : 0.06,
+                      },
+                    },
+                    exit: {
+                      transition: {
+                        staggerChildren: prefersReduced ? 0 : 0.025,
+                        staggerDirection: -1,
+                      },
+                    },
+                  }}
+                  className="px-4 py-4 space-y-1.5"
+                >
+                  {navItems.map((item) => (
+                    <motion.div
+                      key={item.to}
+                      variants={{
+                        hidden: prefersReduced
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: isRtl ? 18 : -18, y: -4 },
+                        visible: {
+                          opacity: 1,
+                          x: 0,
+                          y: 0,
+                          transition: {
+                            type: 'spring',
+                            stiffness: 380,
+                            damping: 28,
+                          },
+                        },
+                        exit: prefersReduced
+                          ? { opacity: 0 }
+                          : {
+                              opacity: 0,
+                              x: isRtl ? 12 : -12,
+                              transition: { duration: 0.14 },
+                            },
+                      }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                    >
+                      <NavLink
+                        to={item.to}
+                        end={item.end}
+                        onClick={() => setMobileOpen(false)}
+                        className={({ isActive }) =>
+                          `flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition-colors ${
+                            isActive
+                              ? 'bg-blush-100 text-brown-900 font-bold shadow-xs'
+                              : 'text-brown-700 hover:bg-beige-50 active:bg-blush-50'
+                          }`
+                        }
+                      >
+                        <span>{item.label}</span>
+                        <span className="h-1.5 w-1.5 rounded-full bg-blush-300/70" />
+                      </NavLink>
+                    </motion.div>
+                  ))}
+
+                  <motion.div
+                    variants={{
+                      hidden: prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 },
+                      visible: {
+                        opacity: 1,
+                        y: 0,
+                        transition: { duration: 0.28, ease: 'easeOut' },
+                      },
+                      exit: { opacity: 0, transition: { duration: 0.1 } },
+                    }}
+                    className="pt-3 mt-2 border-t border-beige-100"
+                  >
+                    <a
+                      href={getWhatsAppUrl(whatsappNumber)}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>{t('home.chatWhatsApp')}</span>
+                    </a>
+                  </motion.div>
+                </motion.div>
+              </motion.nav>
+            </>
+          )}
+        </AnimatePresence>
       </header>
 
       <main className="flex-1">

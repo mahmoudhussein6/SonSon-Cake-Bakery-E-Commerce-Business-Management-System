@@ -1,4 +1,4 @@
-import type { Types } from 'mongoose';
+import type { HydratedDocument, Types } from 'mongoose';
 import { AppError } from '../../utils/AppError.js';
 import { generateOrderNumber } from '../../utils/orderNumber.js';
 import { normalizePhone, upsertCustomerFromOrder } from '../customers/service.js';
@@ -6,7 +6,7 @@ import { validateOfferDiscount } from '../offers/service.js';
 import { PaymentModel } from '../payments/model.js';
 import { ProductModel } from '../products/model.js';
 import { getSettings } from '../settings/service.js';
-import { OrderModel, type IOrderItemSnapshot, type OrderSource } from './model.js';
+import { OrderModel, type IOrder, type IOrderItemSnapshot, type OrderSource } from './model.js';
 
 export const recalculateOrderPaymentTotals = async (orderId: string) => {
   const order = await OrderModel.findById(orderId);
@@ -72,7 +72,50 @@ interface CreateOrderInput {
   internalNotes?: string;
 }
 
-export const createOrder = async (input: CreateOrderInput, isAdminManual = false) => {
+export interface IdempotencyContext {
+  key: string;
+  requestHash: string;
+}
+
+export interface CreateOrderResult {
+  order: HydratedDocument<IOrder>;
+  isDuplicate: boolean;
+}
+
+const isDuplicateIdempotencyError = (err: unknown): boolean => {
+  if (typeof err !== 'object' || err === null) return false;
+  const mongoErr = err as { code?: number; keyPattern?: Record<string, unknown>; keyValue?: Record<string, unknown> };
+  if (mongoErr.code !== 11000) return false;
+  return Boolean(mongoErr.keyPattern?.idempotencyKey || mongoErr.keyValue?.idempotencyKey);
+};
+
+const resolveExistingIdempotentOrder = async (
+  idempotency: IdempotencyContext
+): Promise<CreateOrderResult | null> => {
+  const existing = await OrderModel.findOne({ idempotencyKey: idempotency.key });
+  if (!existing) return null;
+
+  if (existing.requestHash && existing.requestHash !== idempotency.requestHash) {
+    throw new AppError(
+      'This Idempotency-Key was already used with different checkout data. Please start a new order.',
+      409
+    );
+  }
+
+  return { order: existing, isDuplicate: true };
+};
+
+export const createOrder = async (
+  input: CreateOrderInput,
+  isAdminManual = false,
+  idempotency?: IdempotencyContext
+): Promise<CreateOrderResult> => {
+  // Fast-path idempotency check before doing any writes or customer upserts
+  if (idempotency) {
+    const resolved = await resolveExistingIdempotentOrder(idempotency);
+    if (resolved) return resolved;
+  }
+
   const settings = await getSettings();
 
   if (!isAdminManual && !settings.orderAcceptance.acceptingOrders) {
@@ -217,56 +260,82 @@ export const createOrder = async (input: CreateOrderInput, isAdminManual = false
   const isElectronic = input.paymentMethod !== 'cash';
   const initialPaymentStatus = isElectronic && input.paymentReference?.trim() ? 'pending_verification' : 'unpaid';
 
-  const order = await OrderModel.create({
-    orderNumber,
-    source: isAdminManual ? input.source || 'whatsapp' : 'website',
-    customer: customer._id,
-    customerSnapshot: {
-      name: input.customer.name.trim(),
-      phone: normalizePhone(input.customer.phone),
-      altPhone: input.customer.altPhone ? normalizePhone(input.customer.altPhone) : undefined,
-    },
-    fulfillmentMethod: input.fulfillmentMethod,
-    deliveryAddress: input.fulfillmentMethod === 'delivery' ? input.deliveryAddress : undefined,
-    items: itemSnapshots,
-    isCustomQuoteRequest: false,
-    quoteApproved: true,
-    subtotal,
-    discount,
-    appliedOffer,
-    deliveryFee,
-    packagingFee,
-    total,
-    totalCostSnapshot,
-    amountPaid: 0,
-    refundedAmount: 0,
-    remainingBalance: total,
-    paymentMethod: input.paymentMethod,
-    paymentStatus: initialPaymentStatus,
-    orderStatus: 'new',
-    preferredDate: input.preferredDate ? new Date(input.preferredDate) : undefined,
-    preferredTimeSlot: input.preferredTimeSlot,
-    customerNotes: input.customerNotes || '',
-    internalNotes: isAdminManual ? input.internalNotes || '' : '',
-    statusHistory: [{ status: 'new', note: isAdminManual ? 'Created manually (WhatsApp)' : 'Order received from website', changedAt: new Date() }],
-  });
-
-  // Never mark electronic payments as paid automatically — log as pending_verification
-  if (isElectronic && input.paymentReference?.trim()) {
-    await PaymentModel.create({
-      order: order._id,
-      orderNumber: order.orderNumber,
-      amount: total,
-      method: input.paymentMethod,
-      transactionReference: input.paymentReference.trim(),
-      paymentDate: new Date(),
-      verificationStatus: 'pending_verification',
-      type: 'payment',
-      notes: 'Submitted by customer during checkout — awaiting manual verification',
+  let order;
+  try {
+    order = await OrderModel.create({
+      orderNumber,
+      source: isAdminManual ? input.source || 'whatsapp' : 'website',
+      customer: customer._id,
+      customerSnapshot: {
+        name: input.customer.name.trim(),
+        phone: normalizePhone(input.customer.phone),
+        altPhone: input.customer.altPhone ? normalizePhone(input.customer.altPhone) : undefined,
+      },
+      fulfillmentMethod: input.fulfillmentMethod,
+      deliveryAddress: input.fulfillmentMethod === 'delivery' ? input.deliveryAddress : undefined,
+      items: itemSnapshots,
+      isCustomQuoteRequest: false,
+      quoteApproved: true,
+      subtotal,
+      discount,
+      appliedOffer,
+      deliveryFee,
+      packagingFee,
+      total,
+      totalCostSnapshot,
+      amountPaid: 0,
+      refundedAmount: 0,
+      remainingBalance: total,
+      paymentMethod: input.paymentMethod,
+      paymentStatus: initialPaymentStatus,
+      orderStatus: 'new',
+      preferredDate: input.preferredDate ? new Date(input.preferredDate) : undefined,
+      preferredTimeSlot: input.preferredTimeSlot,
+      customerNotes: input.customerNotes || '',
+      internalNotes: isAdminManual ? input.internalNotes || '' : '',
+      statusHistory: [{ status: 'new', note: isAdminManual ? 'Created manually (WhatsApp)' : 'Order received from website', changedAt: new Date() }],
+      ...(idempotency
+        ? {
+            idempotencyKey: idempotency.key,
+            requestHash: idempotency.requestHash,
+            idempotencyCreatedAt: new Date(),
+          }
+        : {}),
     });
+  } catch (err) {
+    // Race-condition safety: if a simultaneous request won the unique index insert,
+    // retrieve and return that original order (or 409 if the request payload differs).
+    if (idempotency && isDuplicateIdempotencyError(err)) {
+      const resolved = await resolveExistingIdempotentOrder(idempotency);
+      if (resolved) return resolved;
+    }
+    throw err;
   }
 
-  return order;
+  // Never mark electronic payments as paid automatically — log as pending_verification.
+  // Executed strictly AFTER OrderModel.create() succeeds for the winning request only.
+  if (isElectronic && input.paymentReference?.trim()) {
+    const existingPayment = await PaymentModel.findOne({
+      order: order._id,
+      transactionReference: input.paymentReference.trim(),
+      type: 'payment',
+    });
+    if (!existingPayment) {
+      await PaymentModel.create({
+        order: order._id,
+        orderNumber: order.orderNumber,
+        amount: total,
+        method: input.paymentMethod,
+        transactionReference: input.paymentReference.trim(),
+        paymentDate: new Date(),
+        verificationStatus: 'pending_verification',
+        type: 'payment',
+        notes: 'Submitted by customer during checkout — awaiting manual verification',
+      });
+    }
+  }
+
+  return { order, isDuplicate: false };
 };
 
 export const createCustomCakeOrder = async (input: {

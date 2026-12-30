@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card';
 import { useSettings } from '../../hooks/useSettings';
 import type { Order } from '../../types';
 import { formatCurrency, getWhatsAppUrl } from '../../utils/format';
+import { readLastConfirmedOrder, type ConfirmedOrderSummary } from '../../utils/idempotency';
 
 export function OrderConfirmationPage() {
   const { orderNumber } = useParams();
@@ -13,7 +14,8 @@ export function OrderConfirmationPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { data: settings } = useSettings();
-  const order = (location.state as { order?: Order } | null)?.order;
+  const stateOrder = (location.state as { order?: Order | ConfirmedOrderSummary } | null)?.order;
+  const order = stateOrder || readLastConfirmedOrder(orderNumber);
   const whatsapp = settings?.whatsapp || '01159757136';
 
   const waMessage = `Hello SonSon Cake & Bakery! I just placed order ${orderNumber}.`;
